@@ -16,7 +16,11 @@ type APIResponse = {
 const fetcher = (url: string) => fetch(url).then(res => res.json())
 
 export const LockedChart = ({ base, network, yearPrices }: { base: string, network: Network, yearPrices: Record<string, number> }) => {
-  const { data: _data } = useSWR<APIResponse>("https://api.xrpscan.com/api/v1/metrics/amm", fetcher)
+  const { data: _data } = useSWR<APIResponse>(
+    // Proxied same-origin (vercel.json): EasyPrivacy blocks "/api/v1/metrics" (ERR_BLOCKED_BY_CONTENT_BLOCKER).
+    "/data/amm-tvl",
+    fetcher,
+  )
 
   const data = useMemo(() => {
     if (network === 'xahau') return []
