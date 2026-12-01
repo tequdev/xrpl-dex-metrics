@@ -15,8 +15,8 @@ type APIResponse = {
 const fetcher = (url: string) => fetch(url).then(res => res.json())
 
 export const VolumeChart = ({ base, network, yearPrices, dailyPrices }: { base: string, network: Network, yearPrices: Record<string, number>, dailyPrices: Record<string, number> }) => {
-  const { data: chartDataAMM } = useSWR<APIResponse>(`${apiBaseUrl(network)}/v1/iou/volume_data/${nativeToken(network)}?interval=1d&exclude_amm=true&only_amm=false&descending=true&limit=90`, fetcher,)
-  const { data: chartDataOB } = useSWR<APIResponse>(`${apiBaseUrl(network)}/v1/iou/volume_data/${nativeToken(network)}?interval=1d&exclude_amm=false&only_amm=true&descending=true&limit=90`, fetcher)
+  const { data: chartDataAMM } = useSWR<APIResponse>(`${apiBaseUrl(network)}/v1/iou/volume_data/${nativeToken(network)}?interval=1d&exclude_amm=false&only_amm=true&descending=true&limit=90`, fetcher,)
+  const { data: chartDataOB } = useSWR<APIResponse>(`${apiBaseUrl(network)}/v1/iou/volume_data/${nativeToken(network)}?interval=1d&exclude_amm=true&only_amm=false&descending=true&limit=90`, fetcher)
   const { data: volumeData } = useSWR<APIResponse>(`${apiBaseUrl(network)}/v1/iou/volume_data/${nativeToken(network)}?interval=15m&exclude_amm=false&only_amm=false&descending=true&skip=0&limit=96`, fetcher)
 
   const data = useMemo(() => {
@@ -25,11 +25,13 @@ export const VolumeChart = ({ base, network, yearPrices, dailyPrices }: { base: 
     const chartData = chartDataAMM.map((item, i) => {
       if (item.timestamp !== chartDataOB[i].timestamp) throw Error('Timestamp mismatch')
       const obVolume = chartDataOB[i].volume
+      // Xahau has no AMM; its API ignores the AMM filters and returns the total for both queries.
+      const ammVolume = network === 'xrpl' ? item.volume : 0
       return {
         timestamp: item.timestamp,
-        amm: network === 'xrpl' ? item.volume : 0,
+        amm: ammVolume,
         orderbook: obVolume,
-        volume: item.volume + obVolume
+        volume: ammVolume + obVolume
       }
     })
     return [...chartData]
