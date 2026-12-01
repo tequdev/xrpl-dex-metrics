@@ -21,15 +21,16 @@ export const LockedChart = ({ base, network, yearPrices }: { base: string, netwo
   const data = useMemo(() => {
     if (network === 'xahau') return []
     if (!_data) return []
-    return [..._data]
+    return _data
+      // Some days lack the amm field (e.g. 2025-12-26, 2026-08-08..11).
+      .filter(({ amm }) => amm)
       .reverse()
       .filter((_, i) => i < 90)
       .reverse()
       .map(({ date, amm }) => ({
         date: dateFormatter(date),
-        // The amm field is missing at 2025/12/26.
-        amt: Math.round((amm?.xrp_locked * 2) * (yearPrices[dateFormatter(date)] ?? 1)),
-        amtXrp: Math.round(amm?.xrp_locked * (1))
+        amt: Math.round((amm.xrp_locked * 2) * (yearPrices[dateFormatter(date)] ?? 1)),
+        amtXrp: Math.round(amm.xrp_locked * (1))
       }))
   }, [_data, network, yearPrices])
 
