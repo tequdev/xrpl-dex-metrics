@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/data/amm-tvl", "destination": "https://api.xrpscan.com/api/v1/metrics/amm" }
+  ]
+}

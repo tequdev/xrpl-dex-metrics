@@ -16,20 +16,25 @@ type APIResponse = {
 const fetcher = (url: string) => fetch(url).then(res => res.json())
 
 export const LockedChart = ({ base, network, yearPrices }: { base: string, network: Network, yearPrices: Record<string, number> }) => {
-  const { data: _data } = useSWR<APIResponse>("https://api.xrpscan.com/api/v1/metrics/amm", fetcher)
+  const { data: _data } = useSWR<APIResponse>(
+    // Proxied same-origin (vercel.json): EasyPrivacy blocks "/api/v1/metrics" (ERR_BLOCKED_BY_CONTENT_BLOCKER).
+    "/data/amm-tvl",
+    fetcher,
+  )
 
   const data = useMemo(() => {
     if (network === 'xahau') return []
     if (!_data) return []
-    return [..._data]
+    return _data
+      // Some days lack the amm field (e.g. 2025-12-26, 2026-08-08..11).
+      .filter(({ amm }) => amm)
       .reverse()
       .filter((_, i) => i < 90)
       .reverse()
       .map(({ date, amm }) => ({
         date: dateFormatter(date),
-        // The amm field is missing at 2025/12/26.
-        amt: Math.round((amm?.xrp_locked * 2) * (yearPrices[dateFormatter(date)] ?? 1)),
-        amtXrp: Math.round(amm?.xrp_locked * (1))
+        amt: Math.round((amm.xrp_locked * 2) * (yearPrices[dateFormatter(date)] ?? 1)),
+        amtXrp: Math.round(amm.xrp_locked * (1))
       }))
   }, [_data, network, yearPrices])
 
